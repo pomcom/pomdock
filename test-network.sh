@@ -25,7 +25,8 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 IMAGE="pcm-kali-pentest"
 WHONIX_IMAGE="pcm-tor-gateway"
-GLUETUN_IMAGE="qmcgaw/gluetun"
+# Pinned release + multi-arch index digest; keep in sync with pentest.sh
+GLUETUN_IMAGE="qmcgaw/gluetun:v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027"
 RUN_ID="nettest-$$"
 INNER_SCRIPT="/tmp/netcheck-${RUN_ID}.sh"
 
@@ -175,8 +176,11 @@ start_gluetun() {
         if [[ "$endpoint_host" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             endpoint_ip="$endpoint_host"
         else
-            endpoint_ip=$(getent hosts "$endpoint_host" 2>/dev/null | awk '{print $1; exit}')
-            [[ -z "$endpoint_ip" ]] && endpoint_ip=$(dig +short "$endpoint_host" 2>/dev/null | grep -E '^[0-9.]+$' | head -n1)
+            # getent is unavailable on macOS; fall back to dig (IPv4 A records only)
+            endpoint_ip=""
+            command -v getent >/dev/null 2>&1 \
+                && endpoint_ip=$(getent ahostsv4 "$endpoint_host" 2>/dev/null | awk '{print $1; exit}')
+            [[ -z "$endpoint_ip" ]] && endpoint_ip=$(dig +short A "$endpoint_host" 2>/dev/null | grep -E '^[0-9.]+$' | head -n1)
             [[ -z "$endpoint_ip" ]] && { err "Could not resolve WireGuard endpoint: $endpoint_host"; return 1; }
         fi
         info "Endpoint: $endpoint_host → $endpoint_ip:$endpoint_port"
@@ -217,7 +221,7 @@ start_gluetun() {
         fi
         if docker logs "$name" 2>&1 | grep -q "Public IP address is"; then
             local vpn_ip
-            vpn_ip=$(docker logs "$name" 2>&1 | grep "Public IP address is" | tail -1 | grep -oP '\d+\.\d+\.\d+\.\d+' | head -1)
+            vpn_ip=$(docker logs "$name" 2>&1 | grep "Public IP address is" | tail -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -1)
             ok "VPN connected — exit IP: $vpn_ip"
             return 0
         fi
