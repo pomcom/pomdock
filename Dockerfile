@@ -1,5 +1,7 @@
 ARG TOOLSET=full
-FROM rust:slim AS atuin-builder
+# Base images are pinned by multi-arch index digest; the tag is informational.
+# To update: docker buildx imagetools inspect IMAGE:TAG and replace the digest.
+FROM rust:slim@sha256:cc9edbcadf2c27013a642b1d1bb7504e26b1142d6b5ebe58f64cf2eb2bc128ae AS atuin-builder
 
 WORKDIR /src/atuin
 COPY vendor/atuin/ ./
@@ -14,7 +16,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && cargo build --release --locked -p atuin
 
-FROM golang:1.22-bookworm AS jsluice-builder
+FROM golang:1.22-bookworm@sha256:3d699e4d15d0f8f13c9195c0632a16702b8cbdece2955af1c23b37ae5d55a253 AS jsluice-builder
 
 ARG TOOLSET
 RUN mkdir -p /go/bin \
@@ -22,7 +24,7 @@ RUN mkdir -p /go/bin \
         CGO_ENABLED=1 go install github.com/BishopFox/jsluice/cmd/jsluice@v0.0.0-20240110145140-0ddfab153e06; \
     fi
 
-FROM kalilinux/kali-rolling
+FROM kalilinux/kali-rolling@sha256:1ff4a2be3849333687b3ed2b31bb5af0cd1b7c0a11ec7713feb5abe5a6b2795c
 
 ARG TOOLSET
 ARG TARGETARCH
@@ -146,6 +148,21 @@ RUN mkdir -p /home/$USERNAME/.atuin/bin \
            mkdir -p /home/$USERNAME/.config/atuin \
            && printf 'auto_sync = false\nupdate_check = false\n' > /home/$USERNAME/.config/atuin/config.toml; \
        fi
+
+# ── Login-shell PATH ──────────────────────────────────────────────
+# pomdock-shell starts zsh -l, and Kali's /etc/profile resets PATH for login
+# shells, dropping the user tool directories from ENV PATH above (Go tools,
+# Atuin, Cargo). /etc/profile sources profile.d afterwards, so restore them here.
+USER root
+RUN printf '%s\n' \
+        '# pomdock: restore user tool directories after /etc/profile resets PATH' \
+        'for d in "$HOME/.cargo/bin" "$HOME/.local/bin" "$HOME/go/bin" "$HOME/.atuin/bin"; do' \
+        '    case ":$PATH:" in *":$d:"*) ;; *) [ -d "$d" ] && PATH="$d:$PATH" ;; esac' \
+        'done' \
+        'export PATH' \
+        > /etc/profile.d/zz-pomdock-path.sh \
+    && chmod 0644 /etc/profile.d/zz-pomdock-path.sh
+USER $USERNAME
 
 WORKDIR /home/$USERNAME/workspace
 CMD ["zsh"]
