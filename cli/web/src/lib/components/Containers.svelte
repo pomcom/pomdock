@@ -8,6 +8,8 @@
   import JobLog from './JobLog.svelte';
   import Modal from './Modal.svelte';
   import RouteBadge from './RouteBadge.svelte';
+  import StatePanel from './StatePanel.svelte';
+  import SectionHeader from './SectionHeader.svelte';
 
   let containers: ContainerInfo[] = $state([]);
   let jobs: Job[] = $state([]);
@@ -114,7 +116,7 @@
 </script>
 
 <div class="view">
-  <div class="bar">
+  <div class="bar container-tools">
     <button class="accent" onclick={newForm}>New container</button>
     <button class="sm ghost" onclick={refresh}>Refresh</button>
     <span class="grow"></span>
@@ -123,9 +125,9 @@
 
   <div class="scroll">
     {#if error}
-      <div class="error" role="alert">Refresh failed: {error}{#if refreshedAt}<span>Showing the last retrieved state.</span>{/if}<button class="sm" onclick={refresh}>Retry</button></div>
-    {:else if !loaded}<div class="empty" role="status">Loading containers…</div>{:else if !containers.length}
-      <div class="empty">No pomdock containers yet. Create one to start an engagement.</div>
+      <StatePanel kind="error" title="Could not refresh containers" message={`${error}${refreshedAt ? ' Showing the last retrieved state.' : ''}`}><button class="sm" onclick={refresh}>Retry</button></StatePanel>
+    {:else if !loaded}<StatePanel kind="loading" title="Loading containers…" />{:else if !containers.length}
+      <StatePanel kind="empty" title="No pomdock containers yet" message="Create one to start an engagement." />
     {/if}
 
     {#if warnings.length}<div class="discovery-warning" role="status"><strong>Some runtime details are unavailable.</strong>{#each warnings as warning}<p>{warning}</p>{/each}</div>{/if}
@@ -188,7 +190,7 @@
     </div>
 
     {#if jobs.length}
-      <h3>Operations</h3>
+      <SectionHeader title="Operations" />
       <div class="jobs">
         {#each jobs as j (j.id)}
           <div class="job">
@@ -263,45 +265,54 @@
 {/if}
 
 <style>
- .direct-shell { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: .8125rem; }.direct-shell span { color: var(--pd-text-muted); }.direct-shell code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .direct-shell { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 16px; font-size: .8125rem; }
+  .direct-shell span { color: var(--pd-text-muted); }
+  .direct-shell code { padding: 0; background: transparent; white-space: pre-wrap; overflow-wrap: anywhere; }
   .view { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-  .scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 24px 32px; }
+  .container-tools { background: transparent; border: 0; padding: 16px 24px; }
+  .scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 24px 24px; }
   .muted { color: var(--pd-text-muted); font-size: .8125rem; }
-  .cards { display: grid; }
-  .card { min-width: 0; background: transparent; border-bottom: 1px solid var(--pd-divider); padding: var(--pd-section-gap) 0; }
+  .cards { display: grid; gap: 16px; margin-bottom: var(--pd-section-gap); }
+  .card { min-width: 0; background: var(--pd-surface); border-radius: 10px; padding: 20px; }
   .top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--pd-text-muted); flex: none; }
   .dot.on { background: var(--pd-success); }
-  .name { overflow-wrap: anywhere; font-weight: 650; font-size: 0.875rem; font-family: var(--pd-mono); }
+  .name { overflow-wrap: anywhere; font-weight: 600; font-size: .9375rem; font-family: var(--pd-mono); }
   .busy { background: color-mix(in srgb, var(--pd-warning) 25%, transparent); color: var(--pd-warning); }
-  .sub { overflow-wrap: anywhere; display: flex; gap: 14px; flex-wrap: wrap; color: var(--pd-text-muted); font-size: .8125rem; margin: 4px 0 10px 17px; font-family: var(--pd-mono); }
-  .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .sub { overflow-wrap: anywhere; display: flex; gap: 8px 16px; flex-wrap: wrap; color: var(--pd-text-muted); font-size: .8125rem; margin: 8px 0 16px 17px; font-family: var(--pd-mono); }
+  .actions { display: flex; gap: 8px 20px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
   .action-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .actions { gap: 8px 16px; }
-  .check { margin: 10px 0 0 17px; }
+  .check { margin-top: 16px; padding: 12px; border-radius: 10px; background: var(--pd-bg); }
   .checkhead { display: flex; align-items: center; color: var(--pd-text-muted); font-size: .8125rem;   font-weight: 600; margin-bottom: 4px; }
   .err { color: var(--pd-danger); font-size: .8125rem; margin-top: 6px; font-family: var(--pd-mono); white-space: pre-wrap; }
-  h3 { font-size: .8125rem; color: var(--pd-text-muted);   margin: 26px 0 8px; }
-  .jobs { display: grid; gap: 6px; }
-  .job { background: var(--pd-surface); border-bottom: 1px solid var(--pd-divider); border-radius: 4px; padding: 6px 8px; }
+  .jobs { display: grid; gap: 8px; margin-top: 12px; }
+  .job { min-width: 0; background: var(--pd-surface); border-radius: 10px; padding: 8px 12px; }
   .jobhead { display: flex; gap: 10px; align-items: center; width: 100%; border: none; background: none; text-align: left; padding: 4px; }
   .job :global(pre.log) { margin-top: 6px; }
   .status-running { background: color-mix(in srgb, var(--pd-warning) 25%, transparent); color: var(--pd-warning); }
   .status-done { background: color-mix(in srgb, var(--pd-success) 22%, transparent); color: var(--pd-success); }
   .status-failed { background: color-mix(in srgb, var(--pd-danger) 22%, transparent); color: var(--pd-danger); }
 
-  .field { display: grid; gap: 5px; margin: 12px 0; color: var(--pd-text-muted); }
+  .field { display: grid; gap: 8px; margin: 16px 0; color: var(--pd-text-muted); }
   .field input { width: 100%; font-family: var(--pd-mono); }
   .field small { color: var(--pd-text-muted); overflow-wrap: anywhere; }
   .warn { color: var(--pd-text-muted); font-size: .8125rem; margin: 0 0 12px; }
-  .routes { display: grid; gap: 6px; margin: 12px 0; }
+  .routes { display: grid; gap: 8px; margin: 16px 0; }
   .routeopt {
-    display: flex; gap: 8px; align-items: center; border: 1px solid var(--pd-divider); border-radius: 5px;
-    padding: 8px 10px; cursor: pointer; color: var(--pd-text);
+    display: flex; gap: 8px; align-items: center; border: 1px solid transparent; border-radius: 10px;
+    padding: 10px 12px; cursor: pointer; color: var(--pd-text); background: var(--pd-field);
   }
   .routeopt.on { border-color: var(--pd-accent); background: color-mix(in srgb, var(--pd-accent) 10%, transparent); }
   .routeopt small { color: var(--pd-text-muted); }
   .submit { display: flex; justify-content: flex-end; margin-top: 8px; }
-  .engagement { color: var(--pd-text-muted); font-size: .8125rem; }.error { padding: 16px; color: var(--pd-danger); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }.container-details { margin: 8px 0 0 17px; font-size: .8125rem; color: var(--pd-text-muted); }dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; padding: 8px 0; }dd { margin: 0; display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }.routeopt { flex-wrap: wrap; }.discovery-warning { color: var(--pd-warning); margin: 12px 0; font-size: .8125rem; }.discovery-warning p { margin: 4px 0 0; }
-  @media (max-width: 600px) { .scroll { padding-inline: 12px; }.actions, .sub, .container-details { margin-left: 0; }.muted { overflow-wrap: anywhere; } }
+  .engagement { color: var(--pd-text-muted); font-size: .8125rem; }
+  .container-details { margin-top: 8px; font-size: .8125rem; color: var(--pd-text-muted); }
+  dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; padding: 8px 0; }
+  dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+  .routeopt { flex-wrap: wrap; }
+  .discovery-warning { color: var(--pd-warning); background: var(--pd-surface); border-radius: 10px; padding: 12px 16px; margin: 0 0 16px; font-size: .8125rem; }
+  .discovery-warning p { margin: 4px 0 0; overflow-wrap: anywhere; }
+  :global([data-density=compact]) .card { padding: 16px; }
+  :global([data-density=compact]) .container-tools { padding-block: 12px; }
+  @media (max-width: 600px) { .scroll, .container-tools { padding-inline: 12px; }.card { padding: 12px; }.sub { margin-left: 0; }.muted { overflow-wrap: anywhere; } }
 </style>

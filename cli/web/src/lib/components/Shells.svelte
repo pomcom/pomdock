@@ -8,6 +8,7 @@
   import Modal from './Modal.svelte';
   import Icon from './Icon.svelte';
   import VmConnections from './VmConnections.svelte';
+  import StatePanel from './StatePanel.svelte';
 
   // Observed tmux windows, not direct shells or browser terminal connections.
   let shells: ShellInfo[] = $state([]);
@@ -35,16 +36,16 @@
   }
 </script>
 <div class="view">
-  <div class="bar">
+  <div class="bar terminal-tools">
     <span>Terminal connections</span>
     <span class="muted">{shells.length} tmux windows{#if refreshedAt} · updated {new Date(refreshedAt).toLocaleTimeString('en-GB', { timeZone: 'Europe/Berlin' })}{/if}</span>
     <span class="grow"></span><button class="sm ghost" aria-label="Refresh terminals" onclick={refresh}><Icon name="refresh" /> Refresh</button>
   </div>
   <div class="scroll">
-    {#if error}<div class="error" role="alert">Could not refresh terminals: {error}{#if refreshedAt}<p>Showing the last retrieved tmux state.</p>{/if}<button class="sm" onclick={refresh}>Retry</button></div>{/if}
+    {#if error}<StatePanel kind="error" title="Could not refresh terminals" message={`${error}${refreshedAt ? ' Showing the last retrieved tmux state.' : ''}`}><button class="sm" onclick={refresh}>Retry</button></StatePanel>{/if}
     {#if warnings.length}<div class="discovery-warning" role="status"><strong>Some tmux windows could not be inspected.</strong>{#each warnings as warning}<p>{warning}</p>{/each}</div>{/if}
-    {#if !loaded}<div class="empty" role="status">Loading tmux windows…</div>
-    {:else if !shells.length && !error}<div class="empty"><strong>{warnings.length ? 'No tmux windows were returned' : 'No tmux windows yet'}</strong><p>Copy a connect command from <a href="#/containers">Containers</a> and run it in your terminal. Direct shells without tmux are not listed here.</p></div>
+    {#if !loaded}<StatePanel kind="loading" title="Loading tmux windows…" />
+    {:else if !shells.length && !error}<StatePanel kind="empty" title={warnings.length ? 'No tmux windows were returned' : 'No tmux windows yet'}><p>Copy a connect command from <a href="#/containers">Containers</a> and run it in your terminal. Direct shells without tmux are not listed here.</p></StatePanel>
     {:else if shells.length}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <div class="table-scroll" role="region" aria-label="Native terminal windows" tabindex="0">
@@ -70,9 +71,29 @@
   <Modal title={`Close ${confirmClose.name}?`} busy={!!busy} onclose={() => confirmClose = null}><p>Ends tmux window <code>{confirmClose.windowId ?? confirmClose.id}</code>{confirmClose.location === 'container' ? ' inside container ' : ' on the host for '}<code>{confirmClose.target}</code> and all running processes in its panes. Saved recordings are kept.</p><button class="danger" disabled={!!busy} onclick={() => confirmClose && close(confirmClose)}>Close terminal</button></Modal>
 {/if}
 <style>
-  .view { height: 100%; display: flex; flex-direction: column; min-height: 0; }.scroll { flex: 1; min-height: 0; overflow: auto; padding: 16px 24px 32px; }.muted, .meta, .native-note { font-size: .8125rem; color: var(--pd-text-muted); }.secondary-command { display: grid; grid-template-columns: auto minmax(160px, 1fr) auto; align-items: center; gap: 4px 8px; margin-top: 8px; font-size: .8125rem; }.secondary-command span { color: var(--pd-text-muted); }.secondary-command code { white-space: pre-wrap; overflow-wrap: anywhere; }.table-scroll { overflow: auto; background: var(--pd-surface); border: 1px solid var(--pd-divider); border-radius: 8px; }
-  table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 760px; background: var(--pd-surface); }th { position: sticky; top: 0; padding: 12px; text-align: left; color: var(--pd-text-muted); background: var(--pd-sidebar); font-size: .8125rem; font-weight: 600; border-bottom: 1px solid var(--pd-divider); }td { padding: 12px; border-bottom: 1px solid var(--pd-divider); height: var(--pd-row-height); vertical-align: top; }tr:hover { background: var(--pd-hover); }.window-name { font-size: .875rem; overflow-wrap: anywhere; }.meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 4px; font-variant-numeric: tabular-nums; }.context { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }.connection { min-width: 320px; }td a { display: inline-block; min-height: 24px; padding-block: 2px; }
-  .error { color: var(--pd-danger); margin: 16px 0; }.discovery-warning { color: var(--pd-warning); margin-bottom: 16px; font-size: .8125rem; }.discovery-warning p { margin: 4px 0 0; }
+  .view { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+  .terminal-tools { background: transparent; border: 0; padding: 16px 24px; }
+  .scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 24px 24px; }
+  .muted, .meta, .native-note { font-size: .8125rem; color: var(--pd-text-muted); }
+  .native-note { margin: 12px 0 0; }
+  .secondary-command { display: grid; grid-template-columns: auto minmax(160px, 1fr) auto; align-items: center; gap: 4px 8px; margin-top: 12px; font-size: .8125rem; }
+  .secondary-command span { color: var(--pd-text-muted); }
+  .secondary-command code { padding: 0; background: transparent; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .table-scroll { overflow: auto; background: var(--pd-sheet); border-radius: 10px; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 760px; background: var(--pd-sheet); }
+  th { position: sticky; top: 0; z-index: 1; padding: 12px 16px; text-align: left; color: var(--pd-text-muted); background: var(--pd-surface); font-size: .8125rem; font-weight: 500; }
+  td { padding: 16px; height: var(--pd-row-height); vertical-align: top; }
+  tbody tr:nth-child(even) { background: var(--pd-sheet-alt); }
+  tbody tr:hover { background: var(--pd-sheet-hover); }
+  tbody tr:focus-within { background: var(--pd-sheet-edit); }
+  .window-name { font-size: .875rem; font-weight: 500; overflow-wrap: anywhere; }
+  .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .context { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .connection { min-width: 320px; }
+  td a { display: inline-block; min-height: 24px; padding-block: 2px; }
+  .discovery-warning { color: var(--pd-warning); background: var(--pd-surface); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: .8125rem; }
+  .discovery-warning p { margin: 4px 0 0; overflow-wrap: anywhere; }
   :global([data-density=compact]) td, :global([data-density=compact]) th { padding-block: 8px; }
-  @media (max-width: 600px) { .scroll { padding: 12px 8px; }.bar { padding-inline: 8px; } }
+  :global([data-density=compact]) .terminal-tools { padding-block: 12px; }
+  @media (max-width: 600px) { .scroll, .terminal-tools { padding-inline: 12px; } }
 </style>

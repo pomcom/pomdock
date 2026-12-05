@@ -39,7 +39,7 @@
 </div>
 <style>
   .action-menu { flex: none; }.trigger { min-width: 32px; }
-  .menu { position: fixed; z-index: 35; width: min(240px, calc(100vw - 16px)); padding: 6px; overflow: auto; background: var(--pd-elevated); border: 1px solid var(--pd-control-border); border-radius: 8px; box-shadow: 0 8px 24px var(--pd-shadow); }
+  .menu { position: fixed; z-index: 35; width: min(240px, calc(100vw - 16px)); padding: 6px; overflow: auto; background: var(--pd-elevated); border: 1px solid var(--pd-divider); border-radius: var(--pd-radius); box-shadow: 0 8px 24px var(--pd-shadow); }
   .menu :global(button) { display: flex; align-items: center; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; }
   .menu :global(button:hover), .menu :global(button:focus-visible) { background: var(--pd-hover); }
 </style>

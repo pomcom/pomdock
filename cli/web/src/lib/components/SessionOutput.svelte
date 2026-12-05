@@ -6,12 +6,13 @@
   import CopyButton from './CopyButton.svelte';
   import Highlight from './Highlight.svelte';
   import Icon from './Icon.svelte';
+  import SearchField from './SearchField.svelte';
 
   let {
-    text, expanded = false, onToggle, onFind, query = '', currentMatch = -1, forcedOpen = false,
+    text, expanded = false, onToggle, onFind, query = '', currentMatch = -1, forcedOpen = false, copyTitle = 'Copy full output',
   }: {
     text: string; expanded?: boolean; onToggle: () => void; onFind: () => void;
-    query?: string; currentMatch?: number; forcedOpen?: boolean;
+    query?: string; currentMatch?: number; forcedOpen?: boolean; copyTitle?: string;
   } = $props();
 
   const id = $props.id();
@@ -74,16 +75,16 @@
 <div class="output-panel" bind:this={panel} class:finding class:nowrap={app.prefs.outputWrap === false}>
   <div class="output-actions"><span class="output-label">Output</span><span class="grow"></span><button class="sm ghost wrap" aria-label="Wrap output" title="Wrap output" aria-pressed={app.prefs.outputWrap !== false} onclick={() => setPref('outputWrap', app.prefs.outputWrap === false)}>Wrap</button>
     <button class="sm ghost output-search" bind:this={searchButton} title="Find in output" aria-label="Find in output" aria-expanded={finding} aria-controls={`${id}-find`} onclick={() => finding ? closeSearch() : openSearch()}><Icon name="search" size={14} /></button>
-    <CopyButton text={text} title="Copy full output" />
+    <CopyButton text={text} title={copyTitle} />
   </div>
   {#if finding}
     <div class="output-find" id={`${id}-find`} role="search" aria-label="Find in command output">
-      <Icon name="search" size={14} />
-      <input bind:this={input} bind:value={search} onkeydown={keydown} aria-label="Search this output" placeholder="Find in output…" />
+      <SearchField bind:inputRef={input} bind:value={search} onkeydown={keydown} label="Search this output" placeholder="Find in output…">
       {#if term}<span class="counter" role="status">{matches.length ? `${activeIndex + 1} / ${matches.length}` : '0 matches'}</span>{/if}
       <button class="find-action" title="Previous match (Shift+Enter)" aria-label="Previous output match" disabled={!matches.length} onclick={() => navigate(-1)}>↑</button>
       <button class="find-action" title="Next match (Enter)" aria-label="Next output match" disabled={!matches.length} onclick={() => navigate(1)}>↓</button>
       <button class="find-action" title="Close output search (Escape)" aria-label="Close output search" onclick={closeSearch}>×</button>
+      </SearchField>
     </div>
   {/if}
   <pre class="output"><Highlight text={show ? text : preview} q={finding ? search : query} curStart={finding ? (matches[activeIndex] ?? -1) : currentMatch} curId={finding ? `${id}-match` : 'find-cur'} /></pre>
@@ -93,10 +94,10 @@
 {/if}
 
 <style>
-  .output-panel { min-width: 0; background: var(--pd-terminal); margin-top: 8px; }
-  .output-actions { display: flex; align-items: center; gap: 4px; color: var(--pd-text-muted); }.output-label { font-size: .75rem; }.wrap[aria-pressed=true] { color: var(--pd-text); background: var(--pd-surface); }
+  .output-panel { min-width: 0; background: var(--pd-terminal); margin-top: 0; border-radius: 10px; }
+  .output-actions { display: flex; align-items: center; gap: 4px; color: var(--pd-text-muted); padding-bottom: 8px; }.output-label { font-size: .8125rem; font-weight: 600; }.wrap[aria-pressed=true] { color: var(--pd-text); background: var(--pd-surface); }
   .output-search { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; padding: 4px; }.output-search[aria-expanded=true] { color: var(--pd-accent); }
-  .output { min-width: 0; font: .8125rem/1.5 var(--pd-mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--pd-text); margin: 4px 0 0; padding: 4px 0; tab-size: 8; overflow-x: auto; }.nowrap .output { white-space: pre; overflow-wrap: normal; }
-  .output-find { display: flex; align-items: center; gap: 4px; min-width: 0; border: 1px solid var(--pd-control-border); border-radius: 6px; background: var(--pd-surface); padding: 0 6px; margin: 8px 0; color: var(--pd-text-muted); }.output-find:focus-within { outline: 2px solid var(--pd-accent); outline-offset: 2px; }.output-find input { flex: 1; width: 0; min-width: 24px; padding: 6px; background: transparent; border: 0; }.output-find input:focus-visible { outline: none; }
+  .output { min-width: 0; font: .8125rem/1.65 var(--pd-mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--pd-text); margin: 0; padding: 4px 0; tab-size: 8; overflow-x: auto; }.nowrap .output { white-space: pre; overflow-wrap: normal; }
+  .output-find { min-width: 0; margin: 8px 0 12px; color: var(--pd-text-muted); }
   .counter { font-size: .75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }.find-action { border-color: transparent; background: transparent; padding: 4px; min-width: 28px; }.output-toggle { margin-top: 8px; padding: 4px 0; min-height: 32px; background: transparent; border: 0; font-size: .8125rem; color: var(--pd-accent); }.output-toggle:disabled { opacity: 1; color: var(--pd-text-muted); }
 </style>

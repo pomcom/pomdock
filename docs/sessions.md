@@ -33,8 +33,9 @@ networking commands and RDP helpers.
 `pomdock web` opens the local workspace. It binds only to 127.0.0.1; the printed URL
 logs the browser in. `--token-file FILE` preserves login across restarts.
 
-- **Session history**: search the engagement-wide timeline, select a command or hit,
-  and replay its original shell at that moment. Literal/regex and case controls
+- **Commands & output**: search the engagement-wide timeline and select a command
+  or hit to read and copy its complete output. **Replay terminal** opens its original
+  shell capture at that moment. Literal/regex and case controls
   apply to the selected live or archived scope. Full-screen search uses terminal
   snapshots; replay retains the original stream.
 - **Recordings & edits**: rename recordings, edit command/output text, and hide noise.

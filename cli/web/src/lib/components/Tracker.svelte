@@ -13,6 +13,8 @@
   import NoiseRulesModal from './NoiseRulesModal.svelte';
   import ActionMenu from './ActionMenu.svelte';
   import Icon from './Icon.svelte';
+  import SearchField from './SearchField.svelte';
+  import StatePanel from './StatePanel.svelte';
   import { toggleSelection, toggleVisible } from '../selection';
 
   // --- data + persistence ------------------------------------------------------
@@ -288,7 +290,7 @@
 <div class="tracker">
   <div class="tracker-tools">
   <div class="bar utilities" aria-label="Tracker table actions">
-    <div class="search"><Icon name="search" /><input bind:this={searchEl} aria-label="Search tracker commands, measures and targets" title="Fuzzy match across commands, measures and targets" bind:value={query} placeholder="Search commands, measures, targets…" />{#if query}<span class="hint">{visible.length}</span>{:else}<kbd>/</kbd>{/if}</div>
+    <div class="tracker-search" title="Fuzzy match across commands, measures and targets"><SearchField bind:inputRef={searchEl} label="Search tracker commands, measures and targets" bind:value={query} placeholder="Search commands, measures, targets…">{#if query}<span class="hint">{visible.length}</span>{:else}<kbd>/</kbd>{/if}</SearchField></div>
     <div class="view-options" role="group" aria-label="Table view options">
     <label class="check-label"><input type="checkbox" bind:checked={showNoise} /> Show noise ({noiseCount})</label>
     <button class="sm ghost" onclick={() => colsModal = true}>Columns</button><button class="sm ghost" onclick={() => noiseModal = ''}>Noise rules</button>
@@ -319,15 +321,15 @@
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="scroll" role="region" aria-label="Tracker records" tabindex="0" aria-busy={loading}>
     {#if error}
-      <div class="empty" role="alert">Could not load Tracker: {error}<p><button onclick={() => load(app.engagement)}>Retry</button></p></div>
+      <StatePanel kind="error" title="Could not load Tracker" message={error}><button onclick={() => load(app.engagement)}>Retry</button></StatePanel>
     {:else if loading && !items.length}
-      <div class="empty">loading…</div>
+      <StatePanel kind="loading" title="Loading Tracker…" />
     {:else if app.engagements.find(e => e.name === app.engagement)?.archived}
-      <div class="empty">This engagement is archived. <a href={`#/sessions?name=${encodeURIComponent(app.engagement)}`}>Restore it from Session history</a>.</div>
+      <StatePanel kind="empty" title="This engagement is archived"><p><a href={`#/sessions?name=${encodeURIComponent(app.engagement)}`}>Restore it from Session history</a>.</p></StatePanel>
     {:else if !app.engagement}
-      <div class="empty">No engagement with an atuin history found yet. Open a shell with <code>pomdock docker exec --name NAME</code>.</div>
+      <StatePanel kind="empty" title="No engagement with an Atuin history found yet"><p>Open a shell with <code>pomdock docker exec --name NAME</code>.</p></StatePanel>
     {:else if !visible.length}
-      <div class="empty">No rows match. Clear the search or turn on “show noise”.</div>
+      <StatePanel kind="empty" title="No rows match" message="Clear the search or turn on “show noise”." />
     {:else}
       <table style:width={`${tableWidth}px`}>
         <caption class="sr-only">Engagement activity tracker. Select rows to edit; Export checkboxes control TSV inclusion separately.</caption>
@@ -417,23 +419,22 @@
 <style>
   .tracker { --pd-control-height: 32px; --pd-row-height: 40px; display: flex; flex-direction: column; height: 100%; min-height: 0; }
   :global([data-density=compact]) .tracker { --pd-control-height: 30px; --pd-row-height: 36px; }
-  .tracker-tools { flex: none; max-height: 55%; overflow: auto; }
-  .scroll { flex: 1; overflow: auto; min-height: 0; background: var(--pd-sheet); }
-  .utilities { gap: 8px 16px; padding: 10px 16px; background: var(--pd-bg); border-bottom-color: var(--pd-sheet-divider); }
-  .search { display: flex; align-items: center; gap: 8px; flex: 1 1 280px; min-width: min(240px, 100%); max-width: 360px; padding: 0 8px; border: 1px solid var(--pd-control-border); border-radius: 6px; background: var(--pd-field); color: var(--pd-text-muted); }
-  .search input { flex: 1; width: 0; min-width: 40px; border: 0; background: transparent; padding: 4px 0; }
-  .search:focus-within { outline: 2px solid var(--pd-accent); outline-offset: 2px; }.search input:focus-visible { outline: 0; }
+  .tracker-tools { flex: none; max-height: 55%; overflow: auto; padding: 12px 0 8px; }
+  .scroll { flex: 1; overflow: auto; min-height: 0; margin: 0 16px 16px; border-radius: 10px; background: var(--pd-sheet); }
+  .utilities { gap: 8px 16px; padding: 0 16px; background: transparent; border: 0; }
+  .tracker-search { flex: 1 1 280px; min-width: min(240px, 100%); max-width: 360px; }
   .hint { font-size: .75rem; font-variant-numeric: tabular-nums; }.check-label { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
   .view-options, .export-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }.view-options { gap: 4px 8px; }.export-actions { margin-left: auto; gap: 8px; }
-  .export-scope { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 6px 16px; gap: 8px; color: var(--pd-text-muted); font-size: .75rem; border-bottom: 1px solid var(--pd-sheet-divider); background: var(--pd-bg); }.export-scope b { color: var(--pd-text); font-variant-numeric: tabular-nums; }
-  .save, .muted { font-size: .75rem; color: var(--pd-text-muted); }.save-error { color: var(--pd-danger); }
-  .selection { background: var(--pd-sidebar); border-bottom-color: var(--pd-sheet-divider); box-shadow: inset 2px 0 var(--pd-accent); }.selection strong { font-size: .875rem; }
-  .bulk { background: var(--pd-bg); border-bottom-color: var(--pd-sheet-divider); gap: 8px 20px; }.group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 0; }.group input { max-width: 160px; background: var(--pd-field); }.glabel { color: var(--pd-text-muted); font-size: .8125rem; }
+  .export-scope { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 8px 16px 0; gap: 8px; color: var(--pd-text-muted); font-size: .8125rem; }.export-scope b { color: var(--pd-text); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .save, .muted { font-size: .8125rem; color: var(--pd-text-muted); }.save-error { color: var(--pd-danger); }
+  .selection { margin: 8px 16px 0; padding: 8px 12px; background: var(--pd-selected); border: 0; border-radius: 10px; }.selection strong { font-size: .875rem; font-weight: 600; }
+  .bulk { margin: 8px 16px 0; padding: 8px 12px; background: var(--pd-surface); border: 0; border-radius: 10px; gap: 8px 20px; }.group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 0; }.group input { max-width: 160px; background: var(--pd-field); }.glabel { color: var(--pd-text-muted); font-size: .8125rem; }
   table { border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: .875rem; background: var(--pd-sheet); }
-  thead th { position: sticky; top: 0; z-index: 2; padding: 4px 8px; background: var(--pd-sidebar); border-bottom: 1px solid var(--pd-control-border); text-align: left; font-size: .75rem; font-weight: 500; color: var(--pd-text-muted); }
+  thead th { position: sticky; top: 0; z-index: 2; padding: 4px 8px; background: var(--pd-surface); border-bottom: 1px solid var(--pd-sheet-divider); text-align: left; font-size: .8125rem; font-weight: 500; color: var(--pd-text-muted); }
+  thead th.chk { vertical-align: bottom; padding-bottom: 5px; }
   .sort { display: block; width: 100%; text-align: left; padding: 4px; border: 0; background: transparent; font-size: .8125rem; color: var(--pd-text-muted); }
   .column-resize { position: absolute; right: 0; top: 0; bottom: 0; width: 8px; cursor: col-resize; touch-action: none; }.column-resize:hover { background: var(--pd-control-border); }
-  td { border-bottom: 1px solid var(--pd-sheet-divider); height: var(--pd-row-height); padding: 3px 8px; vertical-align: middle; }
+  td { height: var(--pd-row-height); padding: 3px 8px; vertical-align: middle; }
   tr.row { background: var(--pd-sheet); }tr.row.alternate { background: var(--pd-sheet-alt); }tr.row:hover { background: var(--pd-sheet-hover); }
   tr.row.selected { background: var(--pd-selected); }tr.row:focus-within { --pd-control-border: var(--pd-text-muted); background: var(--pd-sheet-edit); }
   tr.selected td:first-child { box-shadow: inset 2px 0 var(--pd-accent); }tr.incl .export-check { color: var(--pd-accent); }
@@ -442,12 +443,12 @@
   .mcell { display: flex; align-items: center; gap: 4px; min-width: 0; }.measure-input { flex: 1; min-width: 0; }.measure-input.empty-measure::placeholder { font-family: var(--pd-mono); font-size: .8125rem; }
   .chev, .delx { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 28px; width: 28px; height: var(--pd-control-height); padding: 4px; background: transparent; border: 1px solid transparent; color: var(--pd-text-muted); border-radius: 4px; }
   .chev :global(svg) { transform: rotate(-90deg); }.chev.open :global(svg) { transform: rotate(0); }.delx:hover { color: var(--pd-danger); background: var(--pd-hover); }.act { text-align: center; }
-  .cell { width: 100%; min-height: var(--pd-control-height); height: auto; font: .875rem/1.25rem var(--pd-ui); color: var(--pd-text); background: var(--pd-field); border: 1px solid var(--pd-field-border); border-bottom-color: var(--pd-control-border); border-radius: 5px; padding: 4px 7px; }
+  .cell { width: 100%; min-height: var(--pd-control-height); height: auto; font: .875rem/1.25rem var(--pd-ui); color: var(--pd-text); background: var(--pd-field); border: 1px solid var(--pd-field-border); border-radius: 6px; padding: 4px 7px; }
   .cell.technical { font-family: var(--pd-mono); font-size: .8125rem; }
   .cell:hover { border-color: var(--pd-control-border); }
   .cell:focus { background: var(--pd-field); border-color: var(--pd-accent); outline: 2px solid var(--pd-accent); outline-offset: 1px; }
   .cell:global([aria-invalid=true]), .cell:invalid { border-color: var(--pd-danger); outline-color: var(--pd-danger); }
   tr.detail td { background: var(--pd-bg); padding: 16px; }.detail-grid { display: grid; gap: 16px; max-width: 1000px; }.field { display: grid; gap: 8px; }.flabel { display: flex; align-items: center; gap: 8px; color: var(--pd-text-muted); font-size: .8125rem; }
-  .rawcmd { display: flex; align-items: start; justify-content: space-between; gap: 8px; padding: 12px; border: 1px solid var(--pd-divider); border-radius: 6px; background: var(--pd-terminal); font: .8125rem/1.5 var(--pd-mono); white-space: pre-wrap; overflow-wrap: anywhere; }.rawcmd span { min-width: 0; }.drow { display: flex; gap: 8px; flex-wrap: wrap; }textarea.big { width: 100%; resize: vertical; min-height: 56px; font: .875rem/1.5 var(--pd-ui); }.badge.ok { color: var(--pd-success); }.badge.bad { color: var(--pd-danger); }
-  @media (max-width: 600px) { .bar, .utilities { padding-inline: 8px; }.utilities { gap: 8px; }.search { max-width: none; flex-basis: 100%; }.view-options { gap: 4px; }.export-actions { flex-wrap: wrap; }.export-scope { padding-inline: 8px; }.group { gap: 4px; }.group input { max-width: 140px; } }
+  .rawcmd { display: flex; align-items: start; justify-content: space-between; gap: 8px; padding: 12px; border-radius: 10px; background: var(--pd-command); font: .8125rem/1.5 var(--pd-mono); white-space: pre-wrap; overflow-wrap: anywhere; }.rawcmd span { min-width: 0; }.drow { display: flex; gap: 8px; flex-wrap: wrap; }textarea.big { width: 100%; resize: vertical; min-height: 56px; font: .875rem/1.5 var(--pd-ui); }.badge.ok { color: var(--pd-success); }.badge.bad { color: var(--pd-danger); }
+  @media (max-width: 600px) { .bar, .utilities { padding-inline: 8px; }.utilities { gap: 8px; }.tracker-search { max-width: none; flex-basis: 100%; }.view-options { gap: 4px; }.export-actions { flex-wrap: wrap; }.export-scope { padding-inline: 8px; }.selection, .bulk { margin-inline: 8px; }.scroll { margin-inline: 8px; }.group { gap: 4px; }.group input { max-width: 140px; } }
 </style>

@@ -18,8 +18,8 @@
 <Modal title="Columns" {onclose}>
   <p>Pick the columns for this sheet. The choice drives both the grid and the exported TSV.</p>
   <div class="presets">
-    <button class="sm accent" onclick={() => onchange(['mitre'])}>Tester sheet</button>
-    <button class="sm accent" onclick={() => onchange(['tester'])}>MITRE sheet</button>
+    <button class="sm" onclick={() => onchange(['mitre'])}>Tester sheet</button>
+    <button class="sm" onclick={() => onchange(['tester'])}>MITRE sheet</button>
     <button class="sm" onclick={() => onchange([])}>Both</button>
   </div>
   {#each optional as c (c.key)}
@@ -31,10 +31,11 @@
 </Modal>
 
 <style>
-  p { color: var(--pd-text-muted); margin: 0 0 12px; font-size: 0.75rem; }
-  .presets { display: flex; gap: 8px; margin-bottom: 12px; }
+  p { color: var(--pd-text-muted); margin: 0 0 16px; font-size: .8125rem; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
   .row {
-    display: flex; gap: 8px; align-items: center; padding: 7px 0; color: var(--pd-text);
-    border-bottom: 1px solid var(--pd-surface); cursor: pointer;
+    display: flex; gap: 12px; align-items: center; padding: 10px 12px; margin-top: 6px; color: var(--pd-text);
+    background: var(--pd-field); border-radius: 10px; cursor: pointer;
   }
+  .row:hover { background: var(--pd-hover); }
 </style>

@@ -40,8 +40,9 @@
 </Modal>
 
 <style>
-  p { color: var(--pd-text-muted); margin: 0 0 12px; font-size: 0.75rem; }
+  p { color: var(--pd-text-muted); margin: 0 0 16px; font-size: .8125rem; }
   .none { margin: 0; }
-  .rule { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--pd-surface); }
-  .pat { flex: 1; font-family: var(--pd-mono); font-size: 0.75rem; }
+  .rule { display: flex; gap: 8px; align-items: center; padding: 8px 10px; margin-top: 8px; background: var(--pd-field); border-radius: 10px; }
+  .pat { flex: 1; min-width: 0; overflow-wrap: anywhere; font-family: var(--pd-mono); font-size: .8125rem; }
+  .rule:last-child { padding: 0; background: transparent; }
 </style>

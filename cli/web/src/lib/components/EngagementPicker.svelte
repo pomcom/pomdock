@@ -127,7 +127,7 @@
   .trigger[aria-expanded=true] { border-color: var(--pd-accent); }
   .value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .trigger :global(svg) { flex: none; color: var(--pd-text-muted); }
-  .menu { position: fixed; z-index: 30; display: flex; flex-direction: column; overflow: hidden; padding: 5px; background: var(--pd-elevated); border: 1px solid var(--pd-control-border); border-radius: 8px; box-shadow: 0 8px 24px var(--pd-shadow); }
+  .menu { position: fixed; z-index: 30; display: flex; flex-direction: column; overflow: hidden; padding: 5px; background: var(--pd-elevated); border: 1px solid var(--pd-divider); border-radius: var(--pd-radius); box-shadow: 0 8px 24px var(--pd-shadow); }
   .search { display: flex; align-items: center; gap: 6px; margin: 2px 3px 5px; padding-left: 5px; color: var(--pd-text-muted); border-bottom: 1px solid var(--pd-divider); }
   .search input { flex: 1; width: 0; min-width: 0; padding: 7px 4px; border: 0; border-radius: 0; background: transparent; }
   .search input:focus { box-shadow: none; }

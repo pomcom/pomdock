@@ -62,20 +62,26 @@ try {
   const screenshot = async name => { const result = await cdp('Page.captureScreenshot', { format: 'png' }); await writeFile(join(artifacts, `${name}.png`), Buffer.from(result.data, 'base64')); };
   const viewport = async (width, height = 960, scale = 1) => { await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false }); await new Promise(resolve => setTimeout(resolve, 100)); };
   function contrast(a, b) {
-    const luminance = color => { const values = color.match(/[\d.]+/g).slice(0,3).map(Number).map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return values[0]*.2126 + values[1]*.7152 + values[2]*.0722; };
+    const luminance = color => { const values = color.match(/[\d.]+/g).slice(0,3).map(Number).map(v => { if (!color.startsWith('color(srgb ')) v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return values[0]*.2126 + values[1]*.7152 + values[2]*.0722; };
     const values = [luminance(a),luminance(b)].sort((x,y) => y-x); return (values[0]+.05)/(values[1]+.05);
   }
   async function computedContrast() {
     const samples = await evaluate(`(() => {
       function background(el) { for (let node=el; node; node=node.parentElement) { const color=getComputedStyle(node).backgroundColor; if (!color.endsWith(', 0)') && color !== 'transparent') return color; } return getComputedStyle(document.body).backgroundColor; }
-      return [...document.querySelectorAll('.navitem.active, .navitem:hover, .session-name, .session-meta, .command, .output, .save, .export-scope, .tracker .row .ro, .top .muted, .badge, .native-note, .error, .discovery-warning, .vm-meta, .vm-reason, .vm-error, .vm-warning, .timeline-tools label, .timeline-tools .status, .timeline .command-meta, .timeline-command code, .search-hit code, .replay-header time, .replay-help')].filter(el => el.getBoundingClientRect().height && el.textContent.trim()).slice(0,100).map(el => ({ name: el.className, color: getComputedStyle(el).color, background: background(el) }));
+      return [...document.querySelectorAll('.navitem.active, .navitem:hover, .session-name, .session-meta, .command, .output, .save, .export-scope, .tracker .row .ro, .top .muted, .badge, .native-note, .error, .discovery-warning, .vm-meta, .vm-reason, .state-panel strong, .state-panel p, .vm-warning, .timeline-tools label, .timeline-tools .status, .timeline .command-meta, .timeline-command code, .search-hit code, .replay-header time, .replay-help')].filter(el => el.getBoundingClientRect().height && el.textContent.trim()).slice(0,100).map(el => ({ name: el.className, color: getComputedStyle(el).color, background: background(el) }));
     })()`);
     for (const sample of samples) assert(contrast(sample.color, sample.background) >= 4.5, `Computed text contrast: ${JSON.stringify(sample)}`);
   }
   async function mount(dist = process.env.POMDOCK_WEB_DIST || resolve('dist')) {
     const html = await readFile(join(dist, 'index.html'), 'utf8');
     const js = await readFile(join(dist, html.match(/src="([^"]+\.js)"/)[1]), 'utf8');
-    const css = await readFile(join(dist, html.match(/href="([^"]+\.css)"/)[1]), 'utf8');
+    let css = await readFile(join(dist, html.match(/href="([^"]+\.css)"/)[1]), 'utf8');
+    // The fixture uses file:// with an inline bundle. Embed the actual shipped
+    // fonts rather than bypassing typography or making external requests.
+    for (const font of ['inter-latin-variable.woff2', 'manrope-latin-variable.woff2']) {
+      const data = (await readFile(join(dist, 'fonts', font))).toString('base64');
+      css = css.replaceAll('/fonts/' + font, 'data:font/woff2;base64,' + data);
+    }
     await evaluate(`location.hash = '/sessions?name=lab-kali&mode=recordings'; (${installFixture.toString()})(${JSON.stringify(workspaceFixture())}); true`);
     const { frameTree } = await cdp('Page.getFrameTree');
     await cdp('Page.setDocumentContent', { frameId: frameTree.frame.id, html: `<html><head><style>${css}</style></head><body><div id="app"></div><script type="module">${js}</script></body></html>` });
@@ -86,6 +92,10 @@ try {
   await wait("location.protocol === 'file:' && document.readyState === 'complete'");
   await evaluate('localStorage.clear()');
   await mount();
+  await evaluate('document.fonts.ready');
+  assert(await evaluate("document.fonts.check('14px Inter') && document.fonts.check('600 18px Manrope')"));
+  assert((await evaluate('getComputedStyle(document.body).fontFamily')).startsWith('Inter'));
+  assert((await evaluate("getComputedStyle(document.querySelector('h1.crumb')).fontFamily")).startsWith('Manrope'));
   await click('.sess'); await wait("document.querySelectorAll('.execution').length === 12");
   await screenshot('sessions-dark-comfortable-1440');
   if (process.env.POMDOCK_BASELINE) { console.log('Baseline populated screenshot saved.'); }
@@ -325,12 +335,12 @@ try {
     await screenshot('vm-rdp-without-tmux-windows');
     await evaluate('window.__fixture.shells=window.__savedShells;window.__vmConnectionFailure=true');
     await click('[aria-label="Refresh terminals"]');
-    await wait("document.querySelectorAll('.table-scroll tbody tr').length===3 && document.querySelector('.vm-error')?.textContent.includes('Synthetic libvirt unavailable')");
+    await wait("document.querySelectorAll('.table-scroll tbody tr').length===3 && document.querySelector('.vm-connections .state-panel.error')?.textContent.includes('Synthetic libvirt unavailable')");
     assert(await evaluate("!!document.querySelector('[title=\"Copy connect command for shell-lab-kali-fixture\"]')"));
     await screenshot('vm-rdp-discovery-failure');
     await evaluate('window.__vmConnectionFailure=false');
     await click('[aria-label="Refresh terminals"]');
-    await wait("!document.querySelector('.vm-error')");
+    await wait("!document.querySelector('.vm-connections .state-panel.error')");
     // A slow VM lookup is shared across repeated refreshes, rather than piling up.
     await evaluate('window.__vmLookupDelay=350;window.__vmPeakActive=0');
     await click('[aria-label="Refresh terminals"]');
@@ -445,22 +455,48 @@ try {
     assert.equal(await evaluate("document.querySelector('#recording-search').value"),'NEEDLE_AT_END');
     await input('#recording-search','');
     await wait("document.querySelectorAll('.timeline-command').length > 5");
+    const replayRequestsBefore = await evaluate("window.__requests.filter(r=>r.path==='/api/recordings/cast'||r.path==='/api/recordings/info').length");
     await click('.timeline-command');
-    await wait("document.querySelector('.player.opened .ap-player')");
-    await wait("!document.querySelector('.timeline main [role=status]')");
+    await wait("document.querySelector('.command-output pre')");
+    assert.equal(await evaluate("window.__requests.filter(r=>r.path==='/api/recordings/cast'||r.path==='/api/recordings/info').length"), replayRequestsBefore);
+    assert.equal(await evaluate("!!document.querySelector('.player.opened')"), false);
+    // Search belongs to the selected output; a different command starts fresh.
+    await click('.command-output [aria-label="Find in output"]');
+    await input('.command-output [aria-label="Search this output"]', 'NEEDLE_AT_END');
+    await wait("document.querySelector('.command-output .counter')?.textContent.includes('1 / 1')");
+    await evaluate("document.querySelectorAll('.timeline-command')[1].click()");
+    await wait("document.querySelector('.selected-command code')?.textContent.includes('mkdir')");
+    assert.equal(await evaluate("!!document.querySelector('.command-output .output-find')"), false);
+    await wait("document.querySelector('.command-output')?.textContent.includes('No output captured')");
+    await evaluate("document.querySelectorAll('.timeline-command')[2].click()");
+    await wait("document.querySelector('.command-output')?.textContent.includes('Output unavailable')");
+    // A superseded response cannot replace the next command's output or focus.
+    await evaluate('window.__sessionDelays=[300,0]');
+    await click('.timeline-command');
+    await evaluate("document.querySelectorAll('.timeline-command')[3].click();document.querySelector('#recording-search').focus()");
+    await wait("document.querySelector('.command-output pre')?.textContent.includes('detail')");
+    await new Promise(resolve=>setTimeout(resolve,350));
+    assert((await evaluate("document.querySelector('.selected-command').textContent")).includes('long-json-line'));
+    assert.equal(await evaluate('document.activeElement.id'),'recording-search');
+    await click('.timeline-command');
+    await wait("document.querySelector('.command-output pre')?.textContent.includes('0000')");
     assert((await evaluate("document.querySelector('.selected-command').textContent")).includes('nmap'));
     await click('[title="Copy recorded command"]');
     assert.equal(await evaluate('window.__copies.at(-1)'),workspaceFixture().recordings[0].entries[0].command);
-    await evaluate("[...document.querySelectorAll('.command-context button')].find(b=>b.textContent==='Command output').click()");
-    await wait("document.querySelector('.command-output pre')");
+    await screenshot('sessions-command-output-first');
     await click('[title="Copy complete command output"]');
     assert.equal(await evaluate('window.__copies.at(-1)'),workspaceFixture().large);
     assert(await evaluate("window.__requests.some(r=>r.path==='/api/session'&&new URLSearchParams(r.query).get('id')!== 'synthetic-main')"));
+    await evaluate("[...document.querySelectorAll('.viewer-actions button')].find(b=>b.textContent==='Replay terminal').click()");
+    await wait("document.querySelector('.player.opened .ap-player')");
     assert(await evaluate("window.__requests.some(r=>r.path==='/api/recordings/cast'&&new URLSearchParams(r.query).get('shell')=== 'synthetic-main')"));
     await input('#recording-search','NEEDLE_AT_END');
     await wait("document.querySelector('.search-hit')");
     await click('.search-hit');
-    await wait("document.querySelector('.player.opened')");
+    await wait("document.querySelector('.command-output pre')");
+    assert.equal(await evaluate("!!document.querySelector('.player.opened')"), false);
+    await evaluate("[...document.querySelectorAll('.viewer-actions button')].find(b=>b.textContent==='Replay terminal').click()");
+    await wait("document.querySelector('.player.opened .ap-player')");
     assert(await evaluate("window.__requests.some(r=>r.path==='/api/recordings/search'&&r.query.includes('regex=0'))"));
     const resizeWidth=await evaluate("document.querySelector('[aria-label=\"Resize command timeline\"]').getAttribute('aria-valuenow')");
     await evaluate("document.querySelector('[aria-label=\"Resize command timeline\"]').focus()");
@@ -492,7 +528,7 @@ try {
     await input('#recording-search','[');
     await evaluate("document.querySelector('.timeline-tools input[type=checkbox]').click()");
     await wait("document.querySelector('.timeline-tools [role=alert]')?.textContent.includes('Invalid regular expression')");
-    await evaluate("[...document.querySelectorAll('.command-context button')].find(b=>b.textContent==='Edit recording').click()");
+    await evaluate("[...document.querySelectorAll('.viewer-actions button')].find(b=>b.textContent==='Edit recording').click()");
     await wait("document.querySelector('.execution')");
     assert((await evaluate('location.hash')).includes('mode=recordings'));
     await evaluate("location.hash='/shells';window.__closeFailure=true");

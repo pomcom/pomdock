@@ -86,7 +86,11 @@ export function installFixture(fixture) {
     else if (path === '/api/sessions') {
       if (window.__sessionFailure) return new Response(JSON.stringify({ error: 'Synthetic read failure' }), { status: 503 });
       value = { sessions: parsed.searchParams.get('name') === 'lab-kali' && !parsed.searchParams.has('archived') ? fixture.recordings.map(({ entries, ...meta }) => meta) : [] };
-    } else if (path === '/api/session') value = fixture.recordings.find(s => s.id === parsed.searchParams.get('id'));
+    } else if (path === '/api/session') {
+      value = structuredClone(fixture.recordings.find(s => s.id === parsed.searchParams.get('id')));
+      const delay = window.__sessionDelays?.shift() || 0;
+      if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+    }
     else if (path === '/api/session/source') value = { text: 'Script started\n❯ printf synthetic\nsynthetic\nScript done\n', format: 'transcript' };
     else if (path === '/api/logsearch') {
       const q = (parsed.searchParams.get('q') || '').toLowerCase();

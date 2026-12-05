@@ -53,7 +53,7 @@
     display: flex; align-items: center; justify-content: center;
   }
   .box {
-    background: var(--pd-elevated); border: 1px solid var(--pd-divider); border-radius: 12px; padding: 24px;
+    background: var(--pd-elevated); border: 1px solid var(--pd-divider); border-radius: var(--pd-radius); padding: 24px;
     width: min(560px, 92vw); max-height: 80vh; overflow: auto; box-shadow: 0 20px 60px var(--pd-shadow);
   }
   h2 { margin: 0 0 6px; font-size: 1.125rem; }

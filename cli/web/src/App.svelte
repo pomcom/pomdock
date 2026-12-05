@@ -10,6 +10,7 @@
   import Icon from './lib/components/Icon.svelte';
   import EngagementPicker from './lib/components/EngagementPicker.svelte';
   import Modal from './lib/components/Modal.svelte';
+  import StatePanel from './lib/components/StatePanel.svelte';
   import { trackActivation, returnFocusTarget } from './lib/focus';
 
   const NAV: { view: View; label: string; icon: string; engagement: boolean }[] = [
@@ -91,14 +92,14 @@
   <div class="content" inert={viewport <= 760 && mobileNav}>
     <header class="context-header">
       <button class="sm ghost navtoggle" aria-label={viewport <= 760 ? 'Show navigation' : navCollapsed ? 'Expand navigation' : 'Collapse navigation'} aria-expanded={viewport <= 760 ? mobileNav : !navCollapsed} onclick={() => viewport <= 760 ? mobileNav = !mobileNav : setPref('navCollapsed', !navCollapsed)}><Icon name="panel" /></button>
-      <span class="crumb">{current.label}</span>
+      <h1 class="crumb">{current.label}</h1>
       {#if current.engagement}<div class="context-engagement"><span class="context-label">Engagement</span>{#if navCollapsed || viewport <= 760}<EngagementPicker engagements={app.engagements} value={app.engagement} onchange={selectEngagement} disabled={app.engagementBusy} />{:else}<span class="engagement-name" title={app.engagement}>{app.engagement || 'No engagement'}</span>{/if}</div><button class="sm ghost" title="Refresh engagements" aria-label="Refresh engagements" onclick={() => loadEngagements(true).catch(e => app.error = e.message)}><Icon name="refresh" size={16} /></button>{:else}<span class="scope">All engagements</span>{/if}
       <span class="grow"></span>
       <button class="sm ghost command-trigger" aria-label="Open command palette" onclick={openPalette}><Icon name="command" /><span>Commands</span><kbd>F2</kbd></button>
       <button class="sm ghost" title="Appearance and density" aria-label="Appearance and density" onclick={() => settings = true}><Icon name="settings" /></button>
     </header>
     <main id="main-content">
-      {#if app.error}<div class="empty" role="alert"><strong>Workspace unavailable</strong><p>{app.error}</p><button onclick={() => { app.error = ''; init(); }}>Retry</button></div>
+      {#if app.error}<StatePanel kind="error" title="Workspace unavailable" message={app.error}><button onclick={() => { app.error = ''; init(); }}>Retry</button></StatePanel>
       {:else if route.view === 'tracker'}<Tracker />{:else if route.view === 'sessions'}<Sessions />{:else if route.view === 'containers'}<Containers />{:else}<Shells />{/if}
     </main>
   </div>
@@ -119,16 +120,16 @@
 {/if}
 <style>
   .shell { display: grid; grid-template-columns: var(--nav-width) minmax(0, 1fr); height: 100%; }.shell.collapsed { grid-template-columns: 56px minmax(0, 1fr); }
-  nav { position: relative; display: flex; flex-direction: column; gap: 4px; background: var(--pd-sidebar); border-right: 1px solid var(--pd-divider); padding: 16px 12px; min-width: 0; }
-  .brand { display: flex; align-items: center; gap: 8px; min-height: 36px; margin-bottom: 20px; font-size: 1.0625rem; font-weight: 600; white-space: nowrap; }.brand button { padding: 4px; }
-  .wordmark { min-width: 0; overflow: hidden; text-overflow: ellipsis; }.mark { display: grid; place-content: center; color: var(--pd-accent); border: 1px solid var(--pd-control-border); width: 1.75rem; height: 1.75rem; border-radius: 6px; font-family: var(--pd-mono); flex: none; }
-  .section { color: var(--pd-text-muted); font-size: .75rem; padding: 0 8px 4px; }.workspace { margin-top: 24px; }
+  nav { position: relative; display: flex; flex-direction: column; gap: 4px; background: var(--pd-sidebar); border-right: 1px solid transparent; padding: 20px 12px; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 8px; min-height: 36px; margin-bottom: 20px; font: 700 1.125rem/1.5 var(--pd-heading); letter-spacing: -.025em; white-space: nowrap; }.brand button { padding: 4px; }
+  .wordmark { min-width: 0; overflow: hidden; text-overflow: ellipsis; }.mark { display: grid; place-content: center; color: var(--pd-accent); background: var(--pd-nav-active); width: 2rem; height: 2rem; border-radius: var(--pd-radius); font-family: var(--pd-mono); flex: none; }
+  .section { color: var(--pd-text-muted); font-size: .75rem; padding: 0 10px 4px; font-weight: 500; }.workspace { margin-top: 24px; }
   .nav-engagement { margin-bottom: 8px; }.nav-engagement :global(.trigger) { width: 100%; max-width: 100%; }
-  .navitem { display: flex; align-items: center; gap: 10px; min-height: var(--pd-control-height); padding: 8px; border-radius: 8px; color: var(--pd-text-muted); text-decoration: none; white-space: normal; }.navitem:hover { background: var(--pd-hover); color: var(--pd-text); }.navitem.active { background: var(--pd-nav-active); color: var(--pd-text); box-shadow: inset 2px 0 var(--pd-accent); }.navitem.active :global(svg) { color: var(--pd-accent); }
+  .navitem { display: flex; align-items: center; gap: 10px; min-height: var(--pd-control-height); padding: 8px 10px; border-radius: var(--pd-radius); color: var(--pd-text-muted); text-decoration: none; white-space: normal; }.navitem:hover { background: var(--pd-hover); color: var(--pd-text); }.navitem.active { background: var(--pd-nav-active); color: var(--pd-text); font-weight: 500; }.navitem.active :global(svg) { color: var(--pd-accent); }
   .foot { margin-top: auto; padding-top: 24px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; font-size: .75rem; color: var(--pd-text-muted); }
   .nav-resize { position: absolute; right: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 4; touch-action: none; }.nav-resize:hover { background: var(--pd-control-border); }
   .collapsed .wordmark, .collapsed .brand button, .collapsed .navlabel, .collapsed .section, .collapsed .foot, .collapsed .nav-engagement { display: none; }.collapsed nav { padding-inline: 8px; }.collapsed .brand { justify-content: center; }.collapsed .navitem { justify-content: center; padding: 8px; }
-  .content { display: flex; flex-direction: column; min-width: 0; min-height: 0; }.context-header { min-height: 56px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 16px; background: var(--pd-surface); border-bottom: 1px solid var(--pd-divider); }.crumb { font-weight: 600; white-space: nowrap; }.context-engagement { display: flex; gap: 8px; align-items: center; min-width: 0; padding-left: 12px; margin-left: 4px; border-left: 1px solid var(--pd-divider); }.engagement-name { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.context-label, .scope { color: var(--pd-text-muted); font-size: .75rem; }.command-trigger { display: flex; align-items: center; gap: 6px; }main { flex: 1; min-height: 0; overflow: hidden; }
+  .content { display: flex; flex-direction: column; min-width: 0; min-height: 0; }.context-header { min-height: 64px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 24px; background: var(--pd-bg); border-bottom: 1px solid transparent; }.crumb { margin: 0; font-size: 1.125rem; white-space: nowrap; }.context-engagement { display: flex; gap: 8px; align-items: center; min-width: 0; padding-left: 12px; margin-left: 4px; border-left: 1px solid var(--pd-divider); font-size: .8125rem; }.engagement-name { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.context-label, .scope { color: var(--pd-text-muted); font-size: .75rem; }.command-trigger { display: flex; align-items: center; gap: 6px; }main { flex: 1; min-height: 0; overflow: hidden; }
   .nav-scrim { display: none; }fieldset { border: 0; padding: 0; margin: 20px 0; }legend { font-weight: 600; margin-bottom: 8px; }.preference-options { display: flex; gap: 8px; flex-wrap: wrap; }.chosen { background: var(--pd-selected); box-shadow: inset 0 0 0 1px var(--pd-accent); color: var(--pd-text); }.preference-note { color: var(--pd-text-muted); font-size: .8125rem; }
   .palette-search { width: 100%; margin: 12px 0; }.palette-option { display: flex; flex-direction: column; width: 100%; text-align: left; border: 0; background: transparent; margin: 4px 0; padding: 10px; }.palette-option.chosen { background: var(--pd-selected); }.palette-option small { color: var(--pd-text-muted); }
   @media (max-width: 1100px) { .context-label, .command-trigger span, .command-trigger kbd { display: none; }.context-engagement { padding-left: 8px; } }

@@ -1,10 +1,10 @@
 # pom dock design guide
 
-Version 1.0 · 25 October 2026
+Version 1.1 · 5 December 2026
 
 ## 1. Product direction
 
-Build a polished desktop workspace for local pentesting: macOS-inspired visual restraint, clear operational context, reliable terminal interaction, and efficient handling of dense technical information.
+Build a polished desktop workspace for local pentesting: Timecop’s slate surfaces and typography, clear operational context, reliable terminal interaction, and efficient handling of dense technical information.
 
 The primary user works for hours with Docker containers, terminals, recorded command output, and an engagement activity tracker. The interface must make it easy to identify the current context, locate evidence, and act without losing place.
 
@@ -30,22 +30,22 @@ Use semantic tokens everywhere. Light mode defaults to the operating system pref
 
 | Token | Dark | Light | Purpose |
 | --- | --- | --- | --- |
-| `--pd-bg` | `#17191D` | `#F5F6F8` | Workspace background |
-| `--pd-sidebar` | `#1D2025` | `#ECEEF2` | Navigation surface |
-| `--pd-surface` | `#23272E` | `#FFFFFF` | Controls and grouped surfaces |
-| `--pd-elevated` | `#2B3038` | `#FFFFFF` | Popovers and dialogs |
-| `--pd-terminal` | `#111318` | `#FFFFFF` | Terminal and recorded output |
-| `--pd-text` | `#EEF1F5` | `#202631` | Primary text |
-| `--pd-text-muted` | `#AAB3C2` | `#566173` | Metadata, helper text, placeholders |
-| `--pd-divider` | `#373E49` | `#D9DEE7` | Nonessential surface separators |
-| `--pd-control-border` | `#727D8E` | `#778397` | Essential input boundaries |
-| `--pd-hover` | `#2B3038` | `#E3E7EE` | Hover background |
-| `--pd-selected` | `#183B46` | `#DCEFF5` | Selected row background |
-| `--pd-accent` | `#80CDDD` | `#08687D` | Focus, links, primary actions |
-| `--pd-on-accent` | `#102029` | `#FFFFFF` | Text on accent-filled buttons |
-| `--pd-success` | `#8BD5AD` | `#22633F` | Confirmed successful state |
-| `--pd-warning` | `#E6BD75` | `#805209` | Attention or stale state |
-| `--pd-danger` | `#F49B9B` | `#B12D3B` | Failed or destructive state |
+| `--pd-bg` | `#12191E` | `#F6F8FA` | Workspace background |
+| `--pd-sidebar` | `#192126` | `#EDF2F6` | Navigation surface |
+| `--pd-surface` | `#202A31` | `#FFF` | Controls and grouped surfaces |
+| `--pd-elevated` | `#29353E` | `#FFF` | Popovers and dialogs |
+| `--pd-terminal` | `#10171C` | `#FFF` | Terminal and recorded output |
+| `--pd-text` | `#EDF2F6` | `#273642` | Primary text |
+| `--pd-text-muted` | `#B0BEC9` | `#526371` | Metadata, helper text, placeholders |
+| `--pd-divider` | `#303E48` | `#DCE4EB` | Nonessential surface separators |
+| `--pd-control-border` | `#758B9B` | `#7C8E9D` | Essential input boundaries |
+| `--pd-hover` | `#30404D` | `#E1E9F1` | Hover background |
+| `--pd-selected` | `#2B4259` | `#DCE7F5` | Selected row background |
+| `--pd-accent` | `#A7C7F1` | `#425F85` | Focus, links, primary actions |
+| `--pd-on-accent` | `#14202D` | `#FFF` | Text on accent-filled buttons |
+| `--pd-success` | `#91D4B0` | `#216442` | Confirmed successful state |
+| `--pd-warning` | `#E8C68B` | `#78520D` | Attention or stale state |
+| `--pd-danger` | `#F5ABAB` | `#A82D3B` | Failed or destructive state |
 
 Use primary text on selected backgrounds. Use a checkmark, icon, or label as well as color for selection and status. Decorative divider tokens are not adequate substitutes for required input boundaries or focus indicators.
 
@@ -63,13 +63,13 @@ Do not add decorative traffic-light window controls in a browser app. Use real w
 | Secondary metadata | 12–13px | 400, readable contrast |
 | Commands and output | 13–14px | Monospace, line height 1.45–1.55 |
 
-Express type in `rem`. Use `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif` for UI text and `ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace` for technical content. Font names are fallbacks, not requests to download Apple fonts. Keep assets local. Reuse an existing locally bundled font when appropriate.
+Express type in `rem`. Use locally bundled **Inter** for UI text, **Manrope** at weight 600 for headings, with system sans-serif fallbacks, and `ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace` for technical content. Fonts and their OFL licenses ship in `cli/web/public/fonts/`; no font request leaves the host.
 
 Use tabular numerals for timestamps, durations, counts, and changing measurements. Avoid letter-spacing and all-caps labels for everyday controls. Terminal font size is independent of UI density. Preserve code characters and provide selectable text.
 
 ### Spacing, shape, and density
 
-Use a 4px spacing base: `4, 8, 12, 16, 24, 32`. Use 6px control radii, 8px selection/popover radii, and 12px dialog radii. Pills are appropriate for compact status labels, not every control.
+Use a 4px spacing base: `4, 8, 12, 16, 24, 32`. Use consistent 10px control, panel, menu, and dialog radii; dense worksheet inputs use 6px radii. Pills are appropriate for compact status labels, not every control.
 
 | Element | Comfortable | Compact |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ Use a 4px spacing base: `4, 8, 12, 16, 24, 32`. Use 6px control radii, 8px selec
 
 These are minimum starting layouts, not fixed heights that clip wrapped text. Keep UI font sizes stable when density changes. Default to comfortable; remember the user's explicit preference. Target areas meet the accessibility requirements below in both modes.
 
-Use brief 120–180ms transitions for disclosure, menus, and panel changes. Respect reduced-motion preferences. Do not animate streaming text or postpone status feedback for visual effects.
+Use brief transitions only for disclosure and panel changes. Switch theme colors together without intermediate low-contrast states. Respect reduced-motion preferences. Do not animate streaming text or postpone status feedback for visual effects.
 
 ## 4. Application shell
 
@@ -114,6 +114,8 @@ Without a custom name:
 Row activation opens a recording. Checkboxes select items for batch actions; checking an item must not unexpectedly navigate. The opened row and checked rows need distinct indicators and state. Archive controls show the selected count and make their scope explicit.
 
 ### Viewer
+
+**Commands & output** is the default view. Selecting an indexed command loads its complete read-only output; **Replay terminal** explicitly opens the timed capture. **Recordings & edits** retains editing and curation. Keep legacy deep links working.
 
 Show selected recording name, container, live/ended state, and relevant timing in a compact header. Make full IDs, absolute timestamps, and timezone available in details and copy actions. Recorded history and a live interactive terminal must be visibly distinguishable.
 
@@ -157,7 +159,7 @@ Undo reversible edits where supported. Keep delete separate from routine editing
 
 Live terminals show the active engagement, container, working directory when available, and connection state. Switching UI themes must preserve readable ANSI colors, cursor visibility, selection, and terminal focus. A terminal-specific palette is acceptable if explicit and consistent.
 
-Container rows expose useful identity, image, running/stopped state, and a frequent action such as Open terminal. Put mounts, detailed networking, and less-used configuration in details. Keep stop, restart, and remove distinct; do not make the entire row an operational trigger.
+Container rows expose useful identity, image, running/stopped state, and a frequent action such as Copy connect command. Put mounts, detailed networking, and less-used configuration in details. Keep stop, restart, and remove distinct; do not make the entire row an operational trigger.
 
 Operational status must be scoped to its source:
 

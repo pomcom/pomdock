@@ -4,6 +4,8 @@
   import type { VMConnection } from '../types';
   import ConnectCommand from './ConnectCommand.svelte';
   import CopyButton from './CopyButton.svelte';
+  import StatePanel from './StatePanel.svelte';
+  import SectionHeader from './SectionHeader.svelte';
 
   let { refreshToken = 0 }: { refreshToken?: number } = $props();
   let vms: VMConnection[] = $state([]);
@@ -38,11 +40,11 @@
 </script>
 
 <section class="vm-connections" aria-label="VM connections">
-  <h2>VM connections</h2>
-  {#if error}<div class="vm-error" role="alert"><span>VM connections unavailable: {error}{#if vms.length}{' Showing last retrieved VM details.'}{/if}</span><button class="sm" disabled={refreshing} onclick={refresh}>Retry</button></div>{/if}
+  <SectionHeader title="VM connections" />
+  {#if error}<StatePanel kind="error" title="VM connections unavailable" message={`${error}${vms.length ? ' Showing last retrieved VM details.' : ''}`}><button class="sm" disabled={refreshing} onclick={refresh}>Retry</button></StatePanel>{/if}
   {#if warnings.length}<div class="vm-warning" role="status">{#each warnings as warning}<p>{warning}</p>{/each}</div>{/if}
-  {#if !loaded}<div class="vm-empty" role="status">Loading VM connections…</div>
-  {:else if !vms.length && !error}<div class="vm-empty">{warnings.length ? 'No VM connections were returned.' : 'No profiled VMs.'}</div>
+  {#if !loaded}<StatePanel kind="loading" title="Loading VM connections…" />
+  {:else if !vms.length && !error}<StatePanel kind="empty" title={warnings.length ? 'No VM connections were returned.' : 'No profiled VMs.'} />
   {:else if vms.length}
     <ul class="vm-list">
       {#each vms as vm (vm.name)}
@@ -61,21 +63,19 @@
 </section>
 
 <style>
-  .vm-connections { margin-top: var(--pd-section-gap); padding-top: 16px; border-top: 1px solid var(--pd-divider); }
-  h2 { margin: 0 0 12px; font-size: .875rem; font-weight: 600; }
-  .vm-list { list-style: none; padding: 0; margin: 0; }
-  .vm-row { display: grid; grid-template-columns: minmax(160px, 240px) minmax(0, 1fr); gap: 12px 20px; padding: 12px 0; border-bottom: 1px solid var(--pd-divider); }
+  .vm-connections { margin-top: var(--pd-section-gap); }
+  .vm-list { display: grid; gap: 12px; list-style: none; padding: 0; margin: 12px 0 0; }
+  .vm-row { display: grid; grid-template-columns: minmax(160px, 240px) minmax(0, 1fr); gap: 12px 20px; padding: 20px; background: var(--pd-surface); border-radius: 10px; }
   .vm-identity, .vm-command { min-width: 0; }
   .vm-identity strong { font-size: .875rem; font-weight: 600; overflow-wrap: anywhere; }
   .vm-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 6px; font-size: .8125rem; color: var(--pd-text-muted); }
-  .vm-reason, .vm-empty { color: var(--pd-text-muted); font-size: .8125rem; margin: 4px 0; overflow-wrap: anywhere; }
+  .vm-reason { color: var(--pd-text-muted); font-size: .8125rem; margin: 4px 0; overflow-wrap: anywhere; }
   .vm-wrapper { margin-top: 8px; color: var(--pd-text-muted); font-size: .8125rem; }
   .vm-wrapper summary { min-height: 24px; cursor: pointer; }
   .vm-wrapper div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-top: 4px; }
-  .vm-wrapper code { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
-  .vm-error { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--pd-danger); font-size: .8125rem; margin-bottom: 8px; overflow-wrap: anywhere; }
-  .vm-warning { color: var(--pd-warning); font-size: .8125rem; margin-bottom: 8px; }
+  .vm-wrapper code { padding: 0; background: transparent; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+  .vm-warning { color: var(--pd-warning); background: var(--pd-surface); border-radius: 10px; padding: 12px 16px; font-size: .8125rem; margin-top: 12px; }
   .vm-warning p { margin: 4px 0; overflow-wrap: anywhere; }
-  :global([data-density=compact]) .vm-row { padding-block: 8px; }
-  @media (max-width: 760px) { .vm-row { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+  :global([data-density=compact]) .vm-row { padding: 16px; }
+  @media (max-width: 760px) { .vm-row { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; } }
 </style>
